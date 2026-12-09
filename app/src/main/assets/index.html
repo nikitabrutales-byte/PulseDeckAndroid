@@ -442,7 +442,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #c66d3d!important;out
  </section>
 </main><div class="toast" id="toast"></div>
 <div id="engineSupport" hidden aria-hidden="true">
- <input id="targetBpm" type="number" min="30" max="220" step="0.1" value="138">
+ <input id="targetBpm" type="number" min="30" max="220" step="0.1" value="142">
  <input id="masterVol" type="range" min="0" max="100" value="70">
  <input id="autoMaster" type="checkbox">
  <output id="masterVolVal">70%</output>
@@ -456,7 +456,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #c66d3d!important;out
 'use strict';
 const $=id=>document.getElementById(id);
 const decks={A:createDeck('A'),B:createDeck('B')};
-let ctx=null,masterGain=null,masterDeck=null,masterBpm=138,autoMaster=false,lastCorrection=0,lastPaint=0,toastTimer=0,recordDestination=null,mediaRecorder=null,recordChunks=[];
+let ctx=null,masterGain=null,masterDeck=null,masterBpm=142,autoMaster=false,lastCorrection=0,lastPaint=0,toastTimer=0,recordDestination=null,mediaRecorder=null,recordChunks=[];
 function createDeck(id){return{id,buffer:null,peaks:null,bpm:0,beatOffset:0,duration:0,pos:0,lastCtxTime:0,rate:1,playing:false,source:null,nodes:null,loadToken:0,name:'',rms:0,analysisState:'empty',sourceToken:0,normRaw:1}}
 function msg(text,kind=''){const el=$('toast');el.textContent=text;el.className='toast show '+kind;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className='toast',3600)}
 function fmt(seconds){seconds=Math.max(0,Math.floor(seconds||0));return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')}
@@ -534,11 +534,11 @@ async function playDeck(id){const d=decks[id];if(!d.buffer){msg('Nejdřív načt
  if(d.bpm){if(!masterDeck||!decks[masterDeck].playing){if(autoMaster){masterBpm=d.bpm;$('targetBpm').value=d.bpm.toFixed(2)}else masterBpm=target();setMaster(d,false);if(autoMaster){$('masterBpmBig').textContent=masterBpm.toFixed(1);$('masterSource').textContent='Master: Deck '+id+' · '+masterBpm.toFixed(1)+' BPM'}}else if(other.playing&&other.bpm){masterBpm=target();masterDeck=other.id}
   if(autoMaster&&masterDeck===id){masterBpm=d.bpm;$('targetBpm').value=d.bpm.toFixed(2)}else masterBpm=target();
   $('masterBpmBig').textContent=masterBpm.toFixed(1);rate=masterBpm/d.bpm;
-  if(rate<.25||rate>3){msg('Cílové tempo je mimo podporovaný rozsah rychlosti 0,25× až 3×.');return}
+  if(rate<.25||rate>3){msg('Cílové tempo je mimo podporovaný rozsah rychlosti 0,25× až 0,50×.');return}
   if(other.playing&&other.bpm){const phase=beatPhase(other,when);offset=nextAlignedPosition(d,phase,.10);setMaster(other,false);$('syncState'+id).textContent='AUTO BEATSYNC · TEMPO + FÁZE';$('syncState'+id).classList.add('ok')}
   else{$('syncState'+id).textContent='MASTER · AUTO TEMPO';$('syncState'+id).classList.add('ok');setMaster(d,false)}
  }else{$('syncState'+id).textContent='Analýza rytmu probíhá — přehrávám bez sync';$('syncState'+id).classList.remove('ok')}
- if(!startSource(d,when,offset,rate)){msg('Nepodařilo se spustit zvuk.');return}
+ if(!startSource(d,when,offset,rate)){msg;return}
  if(!masterDeck||!decks[masterDeck].playing){masterDeck=id;masterBpm=d.bpm||target()}
  $('engineStatus').textContent='ZVUKOVÉ JÁDRO AKTIVNÍ';}
 function setCue(id){const d=decks[id];if(!d.buffer)return;const pos=Number.isFinite(d.beatOffset)?d.beatOffset:0;if(d.playing)stopDeck(d,true);d.pos=clamp(pos,0,Math.max(0,d.duration-.02));paintDeck(d);msg('Deck '+id+' nastaven na automaticky nalezený první úder.')}
@@ -731,8 +731,8 @@ const oldSwitchScreen=switchScreen;switchScreen=function(which){if(which==='libr
 
 function syncVisibleTempo(){const v=Number($('masterTempoControl').value);$('targetBpm').value=v.toFixed(2);commitTarget()}
 $('masterTempoControl').addEventListener('change',syncVisibleTempo);$('masterTempoControl').addEventListener('keydown',e=>{if(e.key==='Enter')syncVisibleTempo()});
-$('tempoDown').addEventListener('click',()=>{$('masterTempoControl').value=(Math.max(30,Number($('masterTempoControl').value||138)-0.1)).toFixed(1);syncVisibleTempo()});
-$('tempoUp').addEventListener('click',()=>{$('masterTempoControl').value=(Math.min(220,Number($('masterTempoControl').value||138)+0.1)).toFixed(1);syncVisibleTempo()});
+$('tempoDown').addEventListener('click',()=>{$('masterTempoControl').value=(Math.max(30,Number($('masterTempoControl').value||142)-0.1)).toFixed(1);syncVisibleTempo()});
+$('tempoUp').addEventListener('click',()=>{$('masterTempoControl').value=(Math.min(220,Number($('masterTempoControl').value||142)+0.1)).toFixed(1);syncVisibleTempo()});
 $('autoMasterVisible').addEventListener('change',e=>{$('autoMaster').checked=e.target.checked;$('autoMaster').dispatchEvent(new Event('change'));$('masterTempoControl').value=Number($('targetBpm').value).toFixed(1)});
 $('startRecording').addEventListener('click',async()=>{try{await ensureEngine();if(!recordDestination)throw new Error('Nahrávací výstup není dostupný');const mime=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));if(!window.MediaRecorder)throw new Error('Tento prohlížeč nepodporuje nahrávání mixu');recordChunks=[];mediaRecorder=new MediaRecorder(recordDestination.stream,mime?{mimeType:mime}:undefined);mediaRecorder.ondataavailable=e=>{if(e.data&&e.data.size)recordChunks.push(e.data)};mediaRecorder.onstop=async()=>{const type=mediaRecorder.mimeType||'audio/webm';const blob=new Blob(recordChunks,{type});const ext=type.includes('ogg')?'.ogg':'.webm';const filename='PulseDeck-Mix-'+new Date().toISOString().replace(/[:.]/g,'-')+ext;let persistentSaved=false;if(persistentLibraryReady){try{await writeBlobToDevice('Recordings/'+filename,blob);persistentSaved=true}catch(e){console.error('Persistent recording save failed',e);$('recordStatus').textContent='Záznam vznikl, ale záloha do složky PulseDeck selhala: '+e.message}}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);$('recordState').textContent='ULOŽENO';$('recordStatus').textContent='Nahrávka byla vytvořena ('+Math.round(blob.size/1024)+' kB). '+(persistentSaved?'Uložena také do PulseDeck/Recordings.':'Bylo spuštěno stažení do telefonu.');$('startRecording').disabled=false;$('stopRecording').disabled=true};mediaRecorder.start(500);$('recordState').textContent='NAHRÁVÁ SE';$('recordStatus').textContent='Nahrávání běží. Po zastavení se mix uloží do stažených souborů.';$('startRecording').disabled=true;$('stopRecording').disabled=false}catch(e){console.error(e);$('recordStatus').textContent='Nahrávání nelze spustit: '+e.message;msg('Nahrávání není v tomto prohlížeči dostupné.')}});
 $('stopRecording').addEventListener('click',()=>{if(mediaRecorder&&mediaRecorder.state!=='inactive')mediaRecorder.stop()});
