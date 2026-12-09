@@ -611,7 +611,7 @@ async function syncDeckNow(id){
  if(!other.buffer||!other.bpm){setMaster(d,false);setRate(d,target()/d.bpm);$('syncState'+id).textContent='TEMPO NASTAVENO · ČEKÁ NA DRUHOU DESKU';$('syncState'+id).classList.add('ok');msg('Tempo desky '+id+' nastaveno. Pro srovnání úderů načti i druhou desku.');return}
  masterBpm=other.playing?target():(other.bpm||target());
  $('targetBpm').value=masterBpm.toFixed(2);$('masterBpmBig').textContent=masterBpm.toFixed(1);
- const rate=masterBpm/d.bpm;if(rate<.25||rate>3){msg('Tempo je mimo podporovaný rozsah 0,25× až 3×.');return}
+ const rate=masterBpm/d.bpm;if(rate<.25||rate>3){msg('Tempo je mimo podporovaný rozsah 0,25× až 0,50×.');return}
  setRate(d,rate);
  if(ctx&&other.playing){const phase=beatPhase(other,ctx.currentTime);d.pos=nextAlignedPosition(d,phase,.10);d.lastCtxTime=ctx.currentTime;paintDeck(d)}
  $('syncState'+id).textContent='MANUÁLNÍ BEATSYNC · '+masterBpm.toFixed(1)+' BPM';$('syncState'+id).classList.add('ok');setMaster(other.playing?other:d,false);msg('Deska '+id+' synchronizována.');
